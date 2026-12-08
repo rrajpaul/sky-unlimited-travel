@@ -190,7 +190,7 @@ async function askForJson({ prompt, maxTokens, label }) {
   const client = new Anthropic({ apiKey: config.anthropicApiKey });
 
   const response = await client.messages.create({
-    model: 'claude-sonnet-4-5',
+    model: config.anthropicModel,
     max_tokens: maxTokens,
     messages: [{ role: 'user', content: prompt }],
   });
