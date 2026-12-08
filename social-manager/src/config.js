@@ -15,6 +15,9 @@ const config = {
   publicBaseUrl: required('PUBLIC_BASE_URL'),
 
   anthropicApiKey: required('ANTHROPIC_API_KEY'),
+  // Claude model for captions/headlines. Override with ANTHROPIC_MODEL in
+  // Railway when a model is retired; no code change needed.
+  anthropicModel: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
 
   // Postgres connection string — reuses the MAIN WEBSITE's existing
   // database (a separate app from this one). Post history is stored there
