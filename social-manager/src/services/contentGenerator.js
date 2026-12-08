@@ -191,7 +191,12 @@ async function askForJson({ prompt, maxTokens, label }) {
 
   const response = await client.messages.create({
     model: config.anthropicModel,
-    max_tokens: maxTokens,
+    // Newer models (Sonnet 5.5+) think before answering by default, and that
+    // thinking counts toward max_tokens. These are short JSON replies, so turn
+    // up-front thinking off (between_tools: with no tools, that means none) and
+    // leave generous headroom so a reply is never cut off before any text.
+    max_tokens: Math.max(maxTokens, 2000),
+    thinking: { type: 'between_tools' },
     messages: [{ role: 'user', content: prompt }],
   });
 
@@ -207,7 +212,11 @@ async function askForJson({ prompt, maxTokens, label }) {
   try {
     parsed = JSON.parse(cleaned);
   } catch (err) {
-    throw new Error(`Failed to parse AI ${label} as JSON: ${err.message}\nRaw: ${raw}`);
+    throw new Error(
+      `Failed to parse AI ${label} as JSON: ${err.message} ` +
+        `(model: ${config.anthropicModel}, stop_reason: ${response.stop_reason}, ` +
+        `blocks: ${response.content.map((b) => b.type).join(',') || 'none'})\nRaw: ${raw}`
+    );
   }
 
   if (!parsed.headline || !parsed.caption) {
