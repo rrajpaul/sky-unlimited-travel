@@ -38,7 +38,25 @@ async function initDb() {
   `);
   await pool.query(`
     ALTER TABLE inquiries
-      ADD COLUMN IF NOT EXISTS destination VARCHAR(255)
+      ADD COLUMN IF NOT EXISTS destination VARCHAR(255),
+      ADD COLUMN IF NOT EXISTS review_token UUID,
+      ADD COLUMN IF NOT EXISTS review_link_sent BOOLEAN DEFAULT false,
+      ADD COLUMN IF NOT EXISTS review_link_sent_at TIMESTAMPTZ
+  `);
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_inquiries_review_token ON inquiries (review_token)
+  `);
+
+  // One review per paid consultation, submitted through the emailed link.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS reviews (
+      id          SERIAL PRIMARY KEY,
+      inquiry_id  INTEGER NOT NULL UNIQUE REFERENCES inquiries(id) ON DELETE CASCADE,
+      rating      SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      comment     TEXT,
+      can_publish BOOLEAN NOT NULL DEFAULT false,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
   `);
 
   await pool.query(`

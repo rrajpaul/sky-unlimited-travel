@@ -3,9 +3,11 @@ import { apiUrl } from '@/lib/api';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import ContactsTable from './ContactsTable';
 import CampaignsTab from './CampaignsTab';
+import ReviewsTab from './ReviewsTab';
 
 const TABS = [
   { id: 'inquiries', label: 'Inquiries' },
+  { id: 'reviews', label: 'Reviews' },
   { id: 'crm', label: 'CRM' },
   { id: 'campaigns', label: 'Campaigns' },
 ];
@@ -201,6 +203,26 @@ const AdminPage = () => {
     } catch (err) {
       console.error('Error toggling payment status:', err);
       alert('Failed to update payment status');
+    }
+  };
+
+  const handleSendReviewLink = async (registration) => {
+    try {
+      const token = localStorage.getItem('adminToken');
+      const res = await fetch(apiUrl(`/api/inquiry/${registration.id}/send-review-link`), {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (res.status === 401) return handleSessionExpired();
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed');
+      alert(`Review link sent to ${registration.email}!`);
+      loadRegistrations();
+    } catch (err) {
+      console.error('Error sending review link:', err);
+      alert('Failed to send review link');
     }
   };
 
@@ -472,6 +494,22 @@ const AdminPage = () => {
                             : 'Unpaid'}
                         </span>
                       </div>
+                      <div className="col-span-2">
+                        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Review Link</p>
+                        {reg.payment_status === 'paid' ? (
+                          <>
+                            <button
+                              onClick={() => handleSendReviewLink(reg)}
+                              className="inline-flex items-center px-3 py-1 text-xs font-medium rounded-md text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors duration-200"
+                            >
+                              {reg.review_link_sent ? 'Resend Review Link' : 'Send Review Link'}
+                            </button>
+                            {reg.review_link_sent && <p className="mt-1 text-xs text-gray-500">Sent {formatDate(reg.review_link_sent_at)}</p>}
+                          </>
+                        ) : (
+                          <p className="text-xs text-gray-500">Emailed automatically when marked paid</p>
+                        )}
+                      </div>
                     </div>
 
                   </div>
@@ -545,7 +583,7 @@ const AdminPage = () => {
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-4 gap-6 pt-3 border-t border-indigo-100">
+                          <div className="grid grid-cols-5 gap-6 pt-3 border-t border-indigo-100">
                             <div>
                               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Action</p>
                               <button
@@ -588,6 +626,22 @@ const AdminPage = () => {
                                   : 'Unpaid'}
                               </span>
                             </div>
+                            <div>
+                              <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Review Link</p>
+                              {reg.payment_status === 'paid' ? (
+                                <>
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); handleSendReviewLink(reg); }}
+                                    className="inline-flex items-center px-3 py-1 text-xs font-medium rounded-md text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors duration-200"
+                                  >
+                                    {reg.review_link_sent ? 'Resend Review Link' : 'Send Review Link'}
+                                  </button>
+                                  {reg.review_link_sent && <p className="mt-1 text-xs text-gray-500">Sent {formatDate(reg.review_link_sent_at)}</p>}
+                                </>
+                              ) : (
+                                <p className="text-xs text-gray-500">Emailed automatically when marked paid</p>
+                              )}
+                            </div>
                           </div>
 
                         </td>
@@ -605,6 +659,12 @@ const AdminPage = () => {
             </div>
           )}
         </div>
+        )}
+
+        {activeTab === 'reviews' && (
+          <div className="bg-white shadow rounded-lg">
+            <ReviewsTab />
+          </div>
         )}
 
         {activeTab === 'crm' && (
