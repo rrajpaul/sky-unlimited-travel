@@ -84,9 +84,7 @@ const GiveawayRules = () => {
         </a>
 
         <h1 className="text-3xl font-bold text-[#1a2947] mt-6 mb-2">
-          {settings
-            ? `$${settings.prizeValueUsd} ${formatDestinationList(settings.destinations)} Giveaway — Official Rules`
-            : 'Travel Giveaway — Official Rules'}
+          Giveaway — Official Rules
         </h1>
         <p className="text-slate-500 mb-10">
           Sky Unlimited Travel Inc.
