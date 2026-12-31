@@ -58,6 +58,10 @@ async function initDb() {
       created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `);
+  await pool.query(`
+    ALTER TABLE reviews
+      ADD COLUMN IF NOT EXISTS approved BOOLEAN NOT NULL DEFAULT false
+  `);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS giveaway_entries (

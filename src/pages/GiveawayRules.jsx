@@ -323,18 +323,6 @@ const GiveawayRules = () => {
               <strong>info@skyunlimitedtravel.com</strong>.
             </p>
           </section>
-
-          <hr className="my-8 border-slate-200" />
-
-          <p className="text-xs text-slate-400 italic">
-            Dates, prize amounts, and destination(s) above are pulled live
-            from your giveaway settings (set in the admin page) and update
-            automatically. The Sponsor's business address in Section 1 still
-            needs to be filled in before publishing. This document is a
-            general template and has not been reviewed by an attorney —
-            recommended before running any prize giveaway, particularly one
-            involving Canadian entrants.
-          </p>
         </div>
       </div>
     </div>

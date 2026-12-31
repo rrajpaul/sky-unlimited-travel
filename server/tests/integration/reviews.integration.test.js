@@ -129,3 +129,43 @@ describe('submitting a review', () => {
     expect((await request(app).post(url).send({ rating: 5 })).status).toBe(404);
   });
 });
+
+describe('publishing reviews', () => {
+  const addReview = async (can_publish = true) => {
+    const id = await addInquiry();
+    await pool.query("UPDATE inquiries SET destination = 'Antigua' WHERE id = $1", [id]);
+    return (await pool.query(
+      'INSERT INTO reviews (inquiry_id, rating, comment, can_publish) VALUES ($1, 4, $2, $3) RETURNING id',
+      [id, 'Lovely', can_publish]
+    )).rows[0].id;
+  };
+  const approve = (id, approved = true) => request(app).patch(`/api/reviews/${id}`).set(auth).send({ approved });
+  const published = async () => (await request(app).get('/api/reviews/public')).body;
+
+  it('shows approved reviews once there are three, without last names or emails', async () => {
+    const ids = [await addReview(), await addReview(), await addReview(), await addReview()];
+    await approve(ids[0]);
+    await approve(ids[1]);
+    expect(await published()).toEqual([]);
+    await approve(ids[2]);
+    const body = await published();
+    expect(body).toHaveLength(3);
+    expect(body.find((r) => r.id === ids[0])).toEqual({
+      id: ids[0], rating: 4, comment: 'Lovely', destination: 'Antigua', firstName: 'Jane',
+    });
+    await approve(ids[2], false);
+    expect(await published()).toEqual([]);
+  });
+
+  it('refuses to approve a review the customer did not agree to share', async () => {
+    expect((await approve(await addReview(false))).status).toBe(404);
+  });
+
+  it('only lets admins approve or delete', async () => {
+    const id = await addReview();
+    expect((await request(app).patch(`/api/reviews/${id}`).send({ approved: true })).status).toBe(401);
+    expect((await request(app).delete(`/api/reviews/${id}`)).status).toBe(401);
+    expect((await request(app).delete(`/api/reviews/${id}`).set(auth)).status).toBe(200);
+    expect((await request(app).get('/api/reviews').set(auth)).body).toEqual([]);
+  });
+});
