@@ -39,7 +39,7 @@ const AboutSection = () => {
             <p className="text-lg text-slate-600 leading-relaxed max-w-3xl mx-auto">
               At Sky Unlimited Travel, we believe that travel is more than simply reaching a
               destination—it's about creating unforgettable experiences, celebrating life's
-              special moments, and discovering the world with confidence. Since 2020, we have
+              special moments, and discovering the world with confidence. Since 2022, we have
               proudly helped travelers turn their dream vacations into reality through
               personalized planning and exceptional service.
             </p>
