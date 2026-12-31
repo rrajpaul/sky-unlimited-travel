@@ -42,3 +42,7 @@ export const contactsApi = {
       body: JSON.stringify({ reauthPassword }),
     }),
 };
+
+export const reviewsApi = {
+  list: () => request('/reviews'),
+};

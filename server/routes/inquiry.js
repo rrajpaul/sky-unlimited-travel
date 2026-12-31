@@ -5,6 +5,7 @@ const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const STRIPE_URL = 'https://buy.stripe.com/9B63cx7II4vfev51iF3Ru01';
 const { sendMail } = require('../utils/mailer');
 const { escapeHtml } = require('../utils/escapeHtml');
+const { sendReviewLink, trySendReviewLink } = require('../utils/reviewLink');
 const requireAdmin = require('../auth/authMiddleware');
 
 // GET all inquiries (admin only) — returns full customer PII
@@ -92,7 +93,7 @@ router.post('/:id/send-payment-link', requireAdmin, async (req, res) => {
             </div>
             <p style="color: #6b7280;">To secure your booking, please complete your payment by clicking the button below:</p>
             <div style="text-align: center; margin: 32px 0;">
-              <a href="${STRIPE_URL}" style="background-color: #1a2947; color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px; display: inline-block;">
+              <a href="${STRIPE_URL}?client_reference_id=${inquiry.id}" style="background-color: #1a2947; color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px; display: inline-block;">
                 Complete Payment
               </a>
             </div>
@@ -139,10 +140,25 @@ router.patch('/:id/payment-status', requireAdmin, async (req, res) => {
       WHERE id = $2`,
       [payment_status, id]
     );
-    res.json({ ok: true });
+    const reviewLinkSent = payment_status === 'paid' && await trySendReviewLink(id);
+    res.json({ ok: true, reviewLinkSent });
   } catch (err) {
     console.error('Payment status update error:', err);
     res.status(500).json({ error: 'Failed to update payment status' });
+  }
+});
+
+// POST send or resend the review link (admin only) — emails a real customer
+router.post('/:id/send-review-link', requireAdmin, async (req, res) => {
+  try {
+    const sent = await sendReviewLink(req.params.id, { resend: true });
+    if (!sent) {
+      return res.status(400).json({ error: 'The consultation must be marked paid first.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Send review link error:', err);
+    res.status(500).json({ error: 'Failed to send review link' });
   }
 });
 
@@ -160,14 +176,23 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object;
     const email = session.customer_details?.email;
+    // Payment links carry the inquiry id. Links emailed before that was added
+    // don't, so those fall back to matching on the customer's email.
+    const inquiryId = /^\d{1,9}$/.test(session.client_reference_id || '')
+      ? Number(session.client_reference_id)
+      : null;
     try {
-      await pool.query(
+      const { rows } = await pool.query(
         `UPDATE inquiries
          SET payment_status = 'paid', payment_paid_at = NOW()
-         WHERE email = $1`,
-        [email]
+         WHERE ${inquiryId ? 'id = $1' : 'LOWER(email) = LOWER($1)'}
+           AND payment_status IS DISTINCT FROM 'paid'
+         RETURNING id`,
+        [inquiryId || email]
       );
       console.log(`Payment marked as paid for ${email}`);
+      // An email match can cover several inquiries; send one link, for the latest.
+      if (rows.length) await trySendReviewLink(Math.max(...rows.map((r) => r.id)));
     } catch (err) {
       console.error('Webhook DB update error:', err);
     }

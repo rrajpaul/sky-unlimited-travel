@@ -12,6 +12,7 @@ const inquiryRoutes = require('./routes/inquiry');
 const adminRoutes = require('./routes/admin');
 const giveawayRoutes = require('./routes/giveaway');
 const campaignRoutes = require('./routes/campaigns');
+const reviewRoutes = require('./routes/reviews');
 
 // --- CRM additions ---
 const authMiddleware = require('./auth/authMiddleware');
@@ -49,6 +50,9 @@ function createApp() {
     next();
   });
 
+  // Stripe signs the raw bytes, so its webhook must be read before the JSON
+  // parser below consumes the body.
+  app.use('/api/inquiry/webhook', express.raw({ type: 'application/json' }));
   app.use(express.json());
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
@@ -57,6 +61,7 @@ function createApp() {
   app.use('/api/admin', adminRoutes);
   app.use('/api/giveaway', giveawayRoutes);
   app.use('/api/campaigns', campaignRoutes);
+  app.use('/api/reviews', reviewRoutes);
 
   // --- CRM additions ---
   // Admin-only: same token your /api/admin routes issue

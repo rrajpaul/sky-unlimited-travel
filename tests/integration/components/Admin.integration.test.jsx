@@ -106,6 +106,9 @@ beforeAll(async () => {
       payment_link_sent BOOLEAN DEFAULT false,
       payment_link_sent_at TIMESTAMPTZ,
       payment_paid_at TIMESTAMPTZ,
+      review_token UUID,
+      review_link_sent BOOLEAN DEFAULT false,
+      review_link_sent_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ DEFAULT NOW()
     )
   `);
