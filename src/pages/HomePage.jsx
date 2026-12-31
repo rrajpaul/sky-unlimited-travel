@@ -12,6 +12,7 @@ import MexicoSection from '@/components/MexicoSection';
 import EuropeSection from '@/components/EuropeSection';
 import CanadaSection from '@/components/CanadaSection';
 import AboutSection from '@/components/AboutSection';
+import ReviewsSection from '@/components/ReviewsSection';
 import ContactSection from '@/components/ContactSection';
 import CruisesSection from '@/components/CruisesSection';
 import GiveawaySection from '@/components/GiveawaySection';
@@ -60,6 +61,7 @@ const HomePage = () => {
           <div id="about">
             <AboutSection />
           </div>
+          <ReviewsSection />
           <div id="contact">
             <ContactSection />
           </div>

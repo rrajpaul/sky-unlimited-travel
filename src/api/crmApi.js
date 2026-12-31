@@ -45,4 +45,7 @@ export const contactsApi = {
 
 export const reviewsApi = {
   list: () => request('/reviews'),
+  setApproved: (id, approved) =>
+    request(`/reviews/${id}`, { method: 'PATCH', body: JSON.stringify({ approved }) }),
+  remove: (id) => request(`/reviews/${id}`, { method: 'DELETE' }),
 };

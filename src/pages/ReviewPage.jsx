@@ -160,7 +160,7 @@ const ReviewPage = () => {
                   onChange={(e) => setCanPublish(e.target.checked)}
                   className="mt-0.5 h-4 w-4"
                 />
-                Sky Unlimited Travel may share my review and first name publicly.
+                Sky Unlimited Travel may share my review, first name and destination publicly.
               </label>
 
               {error && <p role="alert" className="mt-5 text-sm text-red-600">{error}</p>}
